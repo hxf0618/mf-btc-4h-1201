@@ -210,13 +210,17 @@ function decide(): Order[] {
     if (entryLeft <= 0 || barsSeen < entryNextBar) return [];
     let amount = ENTRY_NOTIONAL;
     if (amount > cash) amount = cash;
+    // Guard: never consume a tranche (or flip to holding) for a buy that
+    // cannot be sent — e.g. cash below the $100 minimum while fills are
+    // still pending. Without this the tranche is silently lost and the
+    // core ends up under-invested; retry on the next bar instead.
+    if (amount < minNotional) return [];
     entryLeft -= 1;
     entryNextBar = barsSeen + ENTRY_SPACING;
     if (entryLeft === 0) {
       mode = 'holding';
       churnNextBar = barsSeen + CHURN_EVERY;
     }
-    if (amount < minNotional) return [];
     return [
       {
         side: 'buy',
